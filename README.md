@@ -1,4 +1,4 @@
-# Questforge — Minecraft Java
+# Questforge — Minecraft Java · V2
 
 Gestionnaire de quêtes personnel, interface en français. Catalogue Java **26.4.1** : 1 686 entrées du registre d’objets, avec noms français, noms anglais et taille des piles. Application statique sans serveur ni compilation.
 
@@ -35,3 +35,38 @@ Les favoris, quêtes, quantités, ordre et historique sont enregistrés via le s
 - Images d'objets référencées par URL depuis Minecraft Wiki (https://minecraft.wiki/), PrismarineJS (https://github.com/PrismarineJS/minecraft-assets) et les textures de la version 26.4.1. Elles nécessitent une connexion ; des variantes de nom donnent lieu à un mécanisme de repli. Les 28 icônes des favoris de départ ont été contrôlées comme accessibles lors de la préparation. Les 1 686 entrées n'ont pas toutes été vérifiées visuellement.
 - Les polices web DM Sans et Space Grotesk utilisent Google Fonts si accessibles, sinon les polices système.
 - Questforge est un outil de fan indépendant, non officiel et non associé à Mojang ou Microsoft. Minecraft appartient à ses détenteurs de droits. Il ne distribue pas les textures du jeu dans l'archive.
+
+---
+
+# Mise à jour V2 — Ore Finder
+
+## Conserver ta sauvegarde V1
+
+Avant la mise à jour, ouvre ton Questforge V1, puis **Paramètres → Exporter** et conserve le fichier JSON. Décompresse la V2 et remplace les fichiers du site dans **le même dépôt GitHub et la même adresse GitHub Pages**. Ajoute les deux nouveaux fichiers `ore-finder.js` et `ore-worker.js`. Ne crée pas de nouveau site si tu souhaites garder automatiquement tes données existantes.
+
+La V2 conserve exactement la clé `questforge-v1` et la structure de sauvegarde de la V1. Tes favoris, tâches, quantités, ordre et historique restent dans le stockage local du même profil de navigateur. Si tu changes de navigateur/domaine ou si les données locales ont été effacées, importe le JSON sauvegardé. Une même origine peut partager le stockage entre différents projets GitHub Pages : garde la même adresse pour éviter toute confusion et fais une sauvegarde avant de publier.
+
+## Vue 5 : Ore Finder
+
+1. Sauvegarde et ferme ton monde Minecraft.
+2. Appuie sur **Windows + R** et ouvre `%appdata%\.minecraft\saves` (installation Java standard).
+3. Ouvre le dossier de ton monde puis `region` pour l'Overworld. Dans un monde avec plusieurs dimensions, analyse une dimension à la fois : `DIM-1/region` pour le Nether ou `DIM1/region` pour l'End.
+4. Retourne sur Questforge V2, ouvre **Ore Finder**, clique sur **Choisir les fichiers** (plusieurs fichiers possibles) ou **Choisir le dossier** pour sélectionner le dossier `region` correspondant. Tu peux aussi glisser des fichiers de région dans la zone prévue. Ne sélectionne pas le dossier global du monde, ni les dossiers `entities` ou `poi`.
+5. Entre ta position **XYZ** (F3 dans le jeu). La vue indique automatiquement le fichier de région qui contient ta position. Sélectionne aussi les fichiers voisins pour un rayon qui traverse les limites de région.
+6. Choisis le rayon, l'intervalle d'altitude et les minerais. Par défaut : diamants, rayon horizontal de 256 blocs, Y -64 à 319.
+7. Clique sur **Analyser les régions**. La lecture se déroule dans un Web Worker : tu peux naviguer dans les autres vues pendant la recherche.
+8. Consulte la carte X/Z (zoom, déplacement, sélection) ou la liste triée par distance 3D. Copie les coordonnées XYZ d'un bloc ou exporte les résultats filtrés en CSV.
+
+### Fonctionnement et limites
+
+- Le fichier de sauvegarde est uniquement lu : il n'est pas modifié, envoyé vers un serveur ni enregistré par Questforge. Les références aux images et polices distantes de l'interface restent inchangées.
+- Les coordonnées sont décodées depuis les sections NBT des chunks déjà enregistrés, pas estimées à partir de la seed. Les minerais de pierre et d'ardoise des profondeurs sont inclus. Les résultats représentent des blocs individuels, pas des filons regroupés. Les chunks non générés et les données non sauvegardées ne sont pas analysés.
+- Le lecteur prend en charge les palettes modernes Java 1.18+ et les versions à palettes antérieures, les encodages de palettes rembourrés et contigus, les compressions zlib, gzip, non compressé et LZ4Block, ainsi que les chunks externes `.mcc` lorsqu'ils sont fournis avec leurs régions. Le format numérique ancien (antérieur à 1.13) et les compressions personnalisées ne sont pas pris en charge.
+- Une analyse incomplète (fichiers absents ou endommagés, format non pris en charge, limite de deux millions de blocs) est signalée. Si trop de minerais sont sélectionnés, réduis le rayon ou le nombre de types. L'aperçu cartographique peut échantillonner les très grands résultats, mais la liste et le CSV conservent tous les blocs trouvés dans la recherche.
+- Les tests automatisés utilisent des fichiers de région synthétiques contenant des minerais à des positions connues : positions positives/négatives, quatre compressions, encodages de palettes, régions externes, distances et avertissements. La sauvegarde réelle de l'utilisateur n'a pas encore été testée. Pour un navigateur récent (Chrome, Edge, Firefox avec DecompressionStream), via HTTPS GitHub Pages. L'ouverture de l'HTML en `file://` n'est pas recommandée.
+- Les fichiers du monde et les résultats sont en mémoire pendant la session, pas dans la sauvegarde de quêtes. Ils disparaissent dès que tu fermes ou recharges la page. Pour conserver les données, exporte le CSV.
+
+Références techniques (format des chunks et régions) :
+- https://minecraft.wiki/w/Chunk_format
+- https://minecraft.wiki/w/Java_Edition_1.18
+- https://wikivg.booky.dev/Map_Format
