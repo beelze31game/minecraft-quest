@@ -1,4 +1,4 @@
-# Questforge — Minecraft Java · V2
+# Questforge — Minecraft Java · V2.1
 
 Gestionnaire de quêtes personnel, interface en français. Catalogue Java **26.4.1** : 1 686 entrées du registre d’objets, avec noms français, noms anglais et taille des piles. Application statique sans serveur ni compilation.
 
@@ -38,19 +38,19 @@ Les favoris, quêtes, quantités, ordre et historique sont enregistrés via le s
 
 ---
 
-# Mise à jour V2 — Ore Finder
+# Mise à jour V2.1 — Ore Finder et tutoriel
 
 ## Conserver ta sauvegarde V1
 
-Avant la mise à jour, ouvre ton Questforge V1, puis **Paramètres → Exporter** et conserve le fichier JSON. Décompresse la V2 et remplace les fichiers du site dans **le même dépôt GitHub et la même adresse GitHub Pages**. Ajoute les deux nouveaux fichiers `ore-finder.js` et `ore-worker.js`. Ne crée pas de nouveau site si tu souhaites garder automatiquement tes données existantes.
+Avant la mise à jour, ouvre ton Questforge V1, puis **Paramètres → Exporter** et conserve le fichier JSON. Décompresse la V2.1 et remplace les fichiers du site dans **le même dépôt GitHub et la même adresse GitHub Pages**. Ajoute les fichiers `ore-finder.js`, `ore-worker.js` et `tutorial.js` s’ils ne sont pas déjà présents. Ne crée pas de nouveau site si tu souhaites garder automatiquement tes données existantes.
 
-La V2 conserve exactement la clé `questforge-v1` et la structure de sauvegarde de la V1. Tes favoris, tâches, quantités, ordre et historique restent dans le stockage local du même profil de navigateur. Si tu changes de navigateur/domaine ou si les données locales ont été effacées, importe le JSON sauvegardé. Une même origine peut partager le stockage entre différents projets GitHub Pages : garde la même adresse pour éviter toute confusion et fais une sauvegarde avant de publier.
+La V2.1 conserve exactement la clé `questforge-v1` et la structure de sauvegarde de la V1. Tes favoris, tâches, quantités, ordre et historique restent dans le stockage local du même profil de navigateur. Si tu changes de navigateur/domaine ou si les données locales ont été effacées, importe le JSON sauvegardé. Une même origine peut partager le stockage entre différents projets GitHub Pages : garde la même adresse pour éviter toute confusion et fais une sauvegarde avant de publier.
 
 ## Vue 5 : Ore Finder
 
 1. Sauvegarde et ferme ton monde Minecraft.
 2. Appuie sur **Windows + R** et ouvre `%appdata%\.minecraft\saves` (installation Java standard).
-3. Ouvre le dossier de ton monde puis `region` pour l'Overworld. Dans un monde avec plusieurs dimensions, analyse une dimension à la fois : `DIM-1/region` pour le Nether ou `DIM1/region` pour l'End.
+3. Ouvre le dossier de ton monde puis `dimensions/minecraft/overworld/region` (Java 26.1+, dont 26.4.1). Pour le Nether, utilise `dimensions/minecraft/the_nether/region` ; pour l'End, `dimensions/minecraft/the_end/region`. Analyse une dimension à la fois. Dans les anciens mondes non migrés, les dossiers étaient `region`, `DIM-1/region` ou `DIM1/region`.
 4. Retourne sur Questforge V2, ouvre **Ore Finder**, clique sur **Choisir les fichiers** (plusieurs fichiers possibles) ou **Choisir le dossier** pour sélectionner le dossier `region` correspondant. Tu peux aussi glisser des fichiers de région dans la zone prévue. Ne sélectionne pas le dossier global du monde, ni les dossiers `entities` ou `poi`.
 5. Entre ta position **XYZ** (F3 dans le jeu). La vue indique automatiquement le fichier de région qui contient ta position. Sélectionne aussi les fichiers voisins pour un rayon qui traverse les limites de région.
 6. Choisis le rayon, l'intervalle d'altitude et les minerais. Par défaut : diamants, rayon horizontal de 256 blocs, Y -64 à 319.
@@ -70,3 +70,13 @@ Références techniques (format des chunks et régions) :
 - https://minecraft.wiki/w/Chunk_format
 - https://minecraft.wiki/w/Java_Edition_1.18
 - https://wikivg.booky.dev/Map_Format
+
+
+## Vue 6 : Tutoriel (V2.1)
+
+La nouvelle vue Tutoriel explique pas à pas comment obtenir les fichiers à analyser sur Windows, avec des exemples visuels, un bouton pour copier le chemin, une liste de progression et un calculateur facultatif des régions nécessaires. Elle présente la structure actuelle de Java 26.4.1 ainsi que l'ancienne structure pour les mondes non migrés.
+
+Le calculateur permet de transmettre les coordonnées et le rayon à la vue Ore Finder, sans toucher à tes quêtes. Les étapes cochées sont sauvegardées séparément dans le navigateur. Les scripts et le CSS utilisent un paramètre de version pour limiter les problèmes de cache : après publication, actualise avec Ctrl + F5 sans effacer les données du site.
+
+Références : https://help.minecraft.net/hc/en-us/articles/360053272471-Transfer-a-Minecraft-Java-Edition-World-to-a-New-Device-
+https://feedback.minecraft.net/hc/en-us/articles/44551668333837-Minecraft-Java-Edition-26-1
