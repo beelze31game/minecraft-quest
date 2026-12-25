@@ -112,6 +112,22 @@ function pickFormat(palLen,data){
 function withinChunk(cx,cz,o){
  if(!o.radius)return true;let x0=cx*16,z0=cz*16,dx=Math.max(x0-o.x,0,o.x-(x0+15)),dz=Math.max(z0-o.z,0,o.z-(z0+15));return dx*dx+dz*dz<=o.radius*o.radius;
 }
+// Minecraft 26.3+ uses string block IDs or compounds with "id".
+ // Mixed NBT lists wrap non-compound entries in an empty-name tag.
+function blockId(entry,depth=0){
+ if(depth>4)throw Error('Palette : encapsulation de bloc invalide');
+ let id;
+ if(typeof entry==='string')id=entry;
+ else if(entry&&typeof entry==='object'){
+  if(typeof entry.id==='string')id=entry.id;
+  else if(typeof entry.Name==='string')id=entry.Name;
+  else if(Object.prototype.hasOwnProperty.call(entry,''))return blockId(entry[''],depth+1);
+ }
+ if(typeof id!=='string'||!id.length)throw Error('Palette : format de bloc non reconnu');
+ if(!id.includes(':'))id='minecraft:'+id;
+ if(!/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(id))throw Error('Palette : identifiant de bloc invalide');
+ return id;
+}
 function scanNBT(root,cx,cz,o,collector){
  const chunk=root.Level||root;
  if(Number.isInteger(chunk.xPos)&&chunk.xPos!==cx||Number.isInteger(chunk.zPos)&&chunk.zPos!==cz)throw Error('Coordonnées du chunk différentes de son emplacement');
@@ -126,11 +142,14 @@ function scanNBT(root,cx,cz,o,collector){
   let bs=sec.block_states||sec, palette=bs.palette||bs.Palette;
   if(!palette){
    if(sec.Blocks)throw Error('Ancien format numérique (avant 1.13) non pris en charge');
+   if(bs.data||bs.BlockStates)throw Error('Données de blocs sans palette');
    continue;
   }
-  if(!Array.isArray(palette)||!palette.length)continue;
+  if(!Array.isArray(palette)||!palette.length)throw Error('Palette de blocs vide ou invalide');
+  collector.sectionsRead=(collector.sectionsRead||0)+1;
+  collector.paletteEntries=(collector.paletteEntries||0)+palette.length;
   let lookup=new Int16Array(palette.length);lookup.fill(-1);let found=false;
-  for(let i=0;i<palette.length;i++){let kind=TYPE_BY_NAME.get(palette[i]?.Name);if(kind!==undefined&&o.selected.has(kind)){lookup[i]=kind;found=true}}
+  for(let i=0;i<palette.length;i++){let kind=TYPE_BY_NAME.get(blockId(palette[i]));if(kind!==undefined&&o.selected.has(kind)){lookup[i]=kind;found=true}}
   if(!found)continue;
   let format=palette.length===1?null:pickFormat(palette.length,bs.data||bs.BlockStates);
   for(let n=0;n<4096;n++){
@@ -152,7 +171,7 @@ class Collector{
 }
 function nameRegion(name){let m=/^r\.(-?\d+)\.(-?\d+)\.mca$/i.exec(name);return m?[Number(m[1]),Number(m[2])]:null}
 async function scan(files,options,progress=()=>{}){
- let region=[],external=new Map(),seen=new Set(),warnings=[],errors=0,missing=0,scanned=0,eligible=0,processed=0,noterrain=0,ignored=0,duplicates=0,limit=false;
+ let region=[],external=new Map(),seen=new Set(),warnings=[],errors=0,missing=0,scanned=0,eligible=0,processed=0,sectionsRead=0,paletteEntries=0,noterrain=0,ignored=0,duplicates=0,limit=false;
  const warn=(msg)=>{errors++;if(warnings.length<30)warnings.push(msg)};
  const o={...options,selected:new Set(options.selected)};
  for(let f of files){
@@ -164,7 +183,7 @@ async function scan(files,options,progress=()=>{}){
  if(duplicates)throw Error('Des fichiers de même nom ont été sélectionnés. Choisis une seule dimension (region) à la fois.');
  if(!region.length)throw Error('Aucun fichier r.X.Z.mca détecté. Sélectionne le dossier region du monde.');
  const collector=new Collector(),bounds=[Infinity,Infinity,-Infinity,-Infinity],chunkBounds=[],chunkSeen=new Set();
- const update=(file,fileIndex,chunk)=>progress({file,fileIndex,totalFiles:region.length,chunk,scanned,found:collector.count,errors});
+ const update=(file,fileIndex,chunk)=>progress({file,fileIndex,totalFiles:region.length,chunk,scanned,sectionsRead,found:collector.count,errors});
  // Read each region once; parse one chunk at a time.
  outer:for(let fileIndex=0;fileIndex<region.length;fileIndex++){
   let {file,rx,rz}=region[fileIndex];update(file.name,fileIndex,0);
@@ -193,9 +212,10 @@ async function scan(files,options,progress=()=>{}){
     }else payload=regionData.subarray(p+5,p+4+len);
     const raw=await decompress(payload,kind),root=new NBTReader(raw).root();
     // Decode a chunk into a temporary buffer: a damaged section must not contribute partial coordinates.
-    const temp={a:[],push(...vals){this.a.push(...vals)}};
+    const temp={a:[],sectionsRead:0,paletteEntries:0,push(...vals){this.a.push(...vals)}};
     if(scanNBT(root,cx,cz,o,temp)){
      for(let q=0;q<temp.a.length;q+=4)collector.push(temp.a[q],temp.a[q+1],temp.a[q+2],temp.a[q+3]);
+     sectionsRead+=temp.sectionsRead;paletteEntries+=temp.paletteEntries;
      scanned++;bounds[0]=Math.min(bounds[0],cx*16);bounds[1]=Math.min(bounds[1],cz*16);bounds[2]=Math.max(bounds[2],cx*16+15);bounds[3]=Math.max(bounds[3],cz*16+15);let key=cx+','+cz;if(!chunkSeen.has(key)){chunkSeen.add(key);chunkBounds.push(cx,cz)}
     }else noterrain++;
    }catch(e){warn(file.name+' · chunk '+cx+', '+cz+' : '+e.message);if(e.limit){limit=true;break outer}}
@@ -203,7 +223,7 @@ async function scan(files,options,progress=()=>{}){
   update(file.name,fileIndex,1024);
  }
  const rows=collector.result();
- return {rows,counts:collector.counts,scanned,eligible,errors,warnings,missing,noterrain,ignored,limit,bounds:scanned?bounds:null,chunks:Int32Array.from(chunkBounds),regionCount:region.length,options:{...options}};
+ return {rows,counts:collector.counts,scanned,sectionsRead,paletteEntries,eligible,errors,warnings,missing,noterrain,ignored,limit,bounds:scanned?bounds:null,chunks:Int32Array.from(chunkBounds),regionCount:region.length,options:{...options}};
 }
 if(typeof self!=='undefined'&&typeof self.postMessage==='function'){
  self.onmessage=async e=>{

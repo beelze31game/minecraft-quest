@@ -1,4 +1,4 @@
-# Questforge — Minecraft Java · V2.1
+# Questforge — Minecraft Java · V2.2
 
 Gestionnaire de quêtes personnel, interface en français. Catalogue Java **26.4.1** : 1 686 entrées du registre d’objets, avec noms français, noms anglais et taille des piles. Application statique sans serveur ni compilation.
 
@@ -80,3 +80,11 @@ Le calculateur permet de transmettre les coordonnées et le rayon à la vue Ore 
 
 Références : https://help.minecraft.net/hc/en-us/articles/360053272471-Transfer-a-Minecraft-Java-Edition-World-to-a-New-Device-
 https://feedback.minecraft.net/hc/en-us/articles/44551668333837-Minecraft-Java-Edition-26-1
+
+## Correctif V2.2 — Minecraft Java 26.3 et versions suivantes
+
+Le lecteur accepte désormais les identifiants de blocs sous forme de chaînes, les objets avec `id`, les listes NBT mixtes (valeurs enveloppées dans une balise de nom vide) et les anciennes palettes avec `Name`. Un format de palette inconnu produit un avertissement au lieu d’un faux résultat vide. L’analyse indique aussi combien de sections et d’entrées de palette ont été reconnues.
+
+Référence technique : https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3
+
+Pour mettre à jour, sauvegarde tes quêtes en JSON depuis Paramètres, remplace les fichiers du même dépôt par ceux de la V2.2, puis recharge le site avec Ctrl + F5. Les données de quêtes conservent la clé `questforge-v1`. Aucun fichier du monde n’est modifié. Pour un premier essai, utilise tes coordonnées F3, un rayon de 128 ou 256 blocs et sélectionne uniquement Diamant.
